@@ -1460,49 +1460,38 @@
     }
 
     function formatOrderDate(rawDate, orderId) {
-      var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-      if (orderId && String(orderId).indexOf("ORD-") !== -1) {
-        var ts = parseInt(String(orderId).replace("ORD-", "").trim(), 10);
-        if (!isNaN(ts) && ts > 1000000000) {
-          var d = new Date(ts * 1000);
-          var day = ("0" + d.getDate()).slice(-2);
-          var monthName = months[d.getMonth()];
-          var yr = d.getFullYear();
-          var hr = ("0" + d.getHours()).slice(-2);
-          var min = ("0" + d.getMinutes()).slice(-2);
-          return day + " " + monthName + " " + yr + " " + hr + ":" + min;
-        }
-      }
-
-      if (!rawDate) return "";
-      var str = String(rawDate).trim();
-
-      var dmyMatch = str.match(/^(\d{1,2})-(\d{1,2})-(\d{4})\s+(\d{1,2}):(\d{1,2})/);
-      if (dmyMatch) {
-        var day = ("0" + dmyMatch[1]).slice(-2);
-        var mIdx = parseInt(dmyMatch[2], 10) - 1;
-        var monthName = (mIdx >= 0 && mIdx < 12) ? months[mIdx] : dmyMatch[2];
-        var yr = dmyMatch[3];
-        var hr = ("0" + dmyMatch[4]).slice(-2);
-        var min = ("0" + dmyMatch[5]).slice(-2);
-        return day + " " + monthName + " " + yr + " " + hr + ":" + min;
-      }
-
-      try {
-        var d = new Date(str);
-        if (!isNaN(d.getTime())) {
-          var day = ("0" + d.getDate()).slice(-2);
-          var monthName = months[d.getMonth()];
-          var yr = d.getFullYear();
-          var hr = ("0" + d.getHours()).slice(-2);
-          var min = ("0" + d.getMinutes()).slice(-2);
-          return day + " " + monthName + " " + yr + " " + hr + ":" + min;
-        }
-      } catch(e) {}
-
-      return str;
+  if (rawDate) {
+    var d = new Date(rawDate);
+    if (!isNaN(d.getTime())) {
+      return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     }
+    var str = String(rawDate).trim();
+    if (str.length >= 10) return str.substring(0, 10);
+  }
+  if (orderId) {
+    var idStr = String(orderId).trim();
+    var cvMatch = idStr.match(/^CV-(\d{2})(\d{2})(\d{2})-/i);
+    if (cvMatch) {
+      var year = 2000 + parseInt(cvMatch[1], 10);
+      var month = parseInt(cvMatch[2], 10) - 1;
+      var day = parseInt(cvMatch[3], 10);
+      var parsedCv = new Date(year, month, day);
+      if (!isNaN(parsedCv.getTime())) {
+        return parsedCv.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      }
+    }
+    var ordMatch = idStr.match(/ORD-(\d{10,13})/i);
+    if (ordMatch) {
+      var ts = parseInt(ordMatch[1], 10);
+      if (ordMatch[1].length === 10) ts *= 1000;
+      var parsedOrd = new Date(ts);
+      if (!isNaN(parsedOrd.getTime())) {
+        return parsedOrd.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      }
+    }
+  }
+  return "មិនមានកាលបរិច្ឆេទ";
+}
 
     // --- 6.10 ADMIN CATALOG MANAGEMENT ---
     function loadAdminData() {
