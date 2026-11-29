@@ -2879,7 +2879,7 @@
       }
 
       var basePrice = Number(selectedProduct.price) || 0;
-      var discountPct = Number(selectedProduct.discount) || 0;
+      var discountPct = selectedProduct.discountPercent || 0;
       var sizeFee = parseSizeExtraFee(selectedSize);
       var unitBase = basePrice + sizeFee;
       var finalPrice = discountPct > 0 ? unitBase * (1 - discountPct / 100) : unitBase;
