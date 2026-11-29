@@ -2512,7 +2512,13 @@
           submitBtn.disabled = false;
         }
 
-        var orderId = (res && res.orderId) ? res.orderId : ("ORD-" + Math.floor(Date.now() / 1000));
+        var now = new Date();
+        var yy = String(now.getFullYear()).slice(-2);
+        var mm = ("0" + (now.getMonth() + 1)).slice(-2);
+        var dd = ("0" + now.getDate()).slice(-2);
+        var fallbackOrderId = "CV-" + yy + mm + dd + "-001";
+
+        var orderId = (res && res.orderId) ? res.orderId : fallbackOrderId;
         cart = [];
         saveCartToStorage();
         updateCartBadge();
@@ -2650,6 +2656,34 @@
     function formatOrderDate(rawDate, orderId) {
       var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+      // ១. អានថ្ងៃខែ និងម៉ោងចេញពីជួរឈរ Date ក្នុង Google Sheet (dd-MM-yyyy HH:mm)
+      if (rawDate) {
+        var str = String(rawDate).trim();
+        var dmyMatch = str.match(/^(\d{1,2})-(\d{1,2})-(\d{4})\s+(\d{1,2}):(\d{1,2})/);
+        if (dmyMatch) {
+          var day = ("0" + dmyMatch[1]).slice(-2);
+          var mIdx = parseInt(dmyMatch[2], 10) - 1;
+          var monthName = (mIdx >= 0 && mIdx < 12) ? months[mIdx] : dmyMatch[2];
+          var yr = dmyMatch[3];
+          var hr = ("0" + dmyMatch[4]).slice(-2);
+          var min = ("0" + dmyMatch[5]).slice(-2);
+          return day + " " + monthName + " " + yr + " " + hr + ":" + min;
+        }
+      }
+
+      // ២. អានថ្ងៃខែចេញពីកូដថ្មី CV-YYMMDD-001 (ករណី rawDate ទទេ)
+      if (orderId && String(orderId).indexOf("CV-") === 0) {
+        var cvMatch = String(orderId).match(/^CV-(\d{2})(\d{2})(\d{2})-/);
+        if (cvMatch) {
+          var cYr = "20" + cvMatch[1];
+          var cMIdx = parseInt(cvMatch[2], 10) - 1;
+          var cMonth = (cMIdx >= 0 && cMIdx < 12) ? months[cMIdx] : cvMatch[2];
+          var cDay = cvMatch[3];
+          return cDay + " " + cMonth + " " + cYr;
+        }
+      }
+
+      // ៣. រក្សាទុកសម្រាប់ Order ចាស់ៗដែលប្រើ ORD-Timestamp
       if (orderId && String(orderId).indexOf("ORD-") !== -1) {
         var ts = parseInt(String(orderId).replace("ORD-", "").trim(), 10);
         if (!isNaN(ts) && ts > 1000000000) {
@@ -2664,32 +2698,16 @@
       }
 
       if (!rawDate) return "";
-      var str = String(rawDate).trim();
-
-      var dmyMatch = str.match(/^(\d{1,2})-(\d{1,2})-(\d{4})\s+(\d{1,2}):(\d{1,2})/);
-      if (dmyMatch) {
-        var day = ("0" + dmyMatch[1]).slice(-2);
-        var mIdx = parseInt(dmyMatch[2], 10) - 1;
-        var monthName = (mIdx >= 0 && mIdx < 12) ? months[mIdx] : dmyMatch[2];
-        var yr = dmyMatch[3];
-        var hr = ("0" + dmyMatch[4]).slice(-2);
-        var min = ("0" + dmyMatch[5]).slice(-2);
-        return day + " " + monthName + " " + yr + " " + hr + ":" + min;
-      }
-
+      var fallbackStr = String(rawDate).trim();
       try {
-        var d = new Date(str);
-        if (!isNaN(d.getTime())) {
-          var day = ("0" + d.getDate()).slice(-2);
-          var monthName = months[d.getMonth()];
-          var yr = d.getFullYear();
-          var hr = ("0" + d.getHours()).slice(-2);
-          var min = ("0" + d.getMinutes()).slice(-2);
-          return day + " " + monthName + " " + yr + " " + hr + ":" + min;
+        var d2 = new Date(fallbackStr);
+        if (!isNaN(d2.getTime())) {
+          return ("0" + d2.getDate()).slice(-2) + " " + months[d2.getMonth()] + " " + d2.getFullYear() + " " +
+                 ("0" + d2.getHours()).slice(-2) + ":" + ("0" + d2.getMinutes()).slice(-2);
         }
       } catch(e) {}
 
-      return str;
+      return fallbackStr;
     }
 
     function renderMyOrdersList() {
