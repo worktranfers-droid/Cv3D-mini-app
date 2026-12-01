@@ -779,8 +779,8 @@
           <input id="addTitle" type="text" placeholder="ឧ. Articulated Dragon" class="w-full border border-slate-300 p-2 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-500">
         </div>
 
-        <!-- ៤ ប្រអប់ក្នុង ១ ជួរទន្ទឹមគ្នា៖ ប្រភេទ, តម្លៃ ($), បញ្ចុះ (%), Badge -->
-        <div class="grid grid-cols-4 gap-2 items-end">
+        <!-- ៥ ប្រអប់៖ ប្រភេទ, តម្លៃ ($), បញ្ចុះ (%), លំដាប់ (Sort), Badge -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 items-end">
           <!-- ១. ប្រភេទ (អាចរើសបាន ១ ឬ ២+ ប្រភេទព្រមគ្នា) -->
           <div class="min-w-0">
             <label id="lblAddCategory" class="block text-[11px] font-semibold text-slate-600 mb-1 whitespace-nowrap truncate">ប្រភេទ</label>
@@ -802,8 +802,14 @@
             <input id="addDiscount" type="number" min="0" max="99" oninput="updateEditCostProfitPreview()" placeholder="20" class="w-full border border-rose-300 bg-rose-50/40 p-2 rounded-xl text-xs outline-none font-bold text-rose-600 focus:ring-2 focus:ring-rose-500">
           </div>
 
-          <!-- ៤. Badge -->
+          <!-- ៤. លំដាប់បង្ហាញ (Sort Order) -->
           <div class="min-w-0">
+            <label id="lblAddSortOrder" class="block text-[11px] font-semibold text-indigo-600 mb-1 whitespace-nowrap truncate">លំដាប់ (Sort)</label>
+            <input id="addSortOrder" type="number" min="1" step="1" placeholder="ឧ. 1, 2..." class="w-full border border-indigo-200 bg-indigo-50/40 p-2 rounded-xl text-xs outline-none font-bold text-indigo-700 focus:ring-2 focus:ring-indigo-500">
+          </div>
+
+          <!-- ៥. Badge -->
+          <div class="min-w-0 col-span-2 sm:col-span-1">
             <label id="lblAddBadge" class="block text-[11px] font-semibold text-slate-600 mb-1 whitespace-nowrap truncate">Badge</label>
             <select id="addBadge" class="w-full border border-slate-300 p-2 rounded-xl text-xs outline-none bg-white focus:ring-2 focus:ring-blue-500 font-semibold text-slate-700">
               <option value="" id="optBadgeNone">គ្មាន</option>
@@ -1152,6 +1158,8 @@
 
       if (el = document.getElementById('lblAddDiscount')) el.innerText = t.lblAddDiscount;
       if ((el = document.getElementById('addDiscount')) && t.discountPlaceholder) el.placeholder = t.discountPlaceholder;
+      if ((el = document.getElementById('lblAddSortOrder')) && t.lblAddSortOrder) el.innerText = t.lblAddSortOrder;
+      if ((el = document.getElementById('addSortOrder')) && t.sortOrderPlaceholder) el.placeholder = t.sortOrderPlaceholder;
       if ((el = document.getElementById('addTitle')) && t.prodTitlePlaceholder) el.placeholder = t.prodTitlePlaceholder;
       if ((el = document.getElementById('addDesc')) && t.prodDescPlaceholder) el.placeholder = t.prodDescPlaceholder;
       if ((el = document.getElementById('addSizes')) && t.prodSizesPlaceholder) el.placeholder = t.prodSizesPlaceholder;
@@ -1547,6 +1555,11 @@
           filtered.push(p);
         }
       }
+      filtered.sort(function(a, b) {
+        var sa = (a.sortOrder !== undefined && a.sortOrder !== null && String(a.sortOrder).trim() !== '' && Number(a.sortOrder) > 0) ? Number(a.sortOrder) : 999999;
+        var sb = (b.sortOrder !== undefined && b.sortOrder !== null && String(b.sortOrder).trim() !== '' && Number(b.sortOrder) > 0) ? Number(b.sortOrder) : 999999;
+        return sa - sb;
+      });
       renderAdminList(filtered);
     }
 
@@ -1606,6 +1619,13 @@
           idBadge.className = "text-[10px] font-mono font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-md border border-slate-200/80 shadow-2xs";
           idBadge.innerText = p.id;
           titleWrap.appendChild(idBadge);
+
+          if (p.sortOrder !== undefined && p.sortOrder !== null && String(p.sortOrder).trim() !== '' && Number(p.sortOrder) > 0) {
+            var sortBadge = document.createElement('span');
+            sortBadge.className = "text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded-md border border-indigo-200 shadow-2xs";
+            sortBadge.innerText = "#" + p.sortOrder;
+            titleWrap.appendChild(sortBadge);
+          }
 
           var title = document.createElement('h4');
           title.className = "text-xs font-bold text-slate-800 line-clamp-1";
@@ -2590,6 +2610,7 @@
         if (el = document.getElementById('addCategory')) el.value = '';
         if (el = document.getElementById('addPrice')) el.value = '';
         if (el = document.getElementById('addDiscount')) el.value = '';
+        if (el = document.getElementById('addSortOrder')) el.value = '';
         if (el = document.getElementById('addDesc')) el.value = '';
         if (el = document.getElementById('addImage')) el.value = '';
         if (el = document.getElementById('addColors')) el.value = '';
@@ -2685,6 +2706,8 @@
         }
 
         if (el = document.getElementById('addDiscount')) el.value = cleanDiscNum > 0 ? cleanDiscNum : '';
+        var sortVal = (p.sortOrder !== undefined && p.sortOrder !== null && String(p.sortOrder).trim() !== '' && Number(p.sortOrder) > 0) ? p.sortOrder : '';
+        if (el = document.getElementById('addSortOrder')) el.value = sortVal;
 
         currentEditingCalcData = p.costAnalysis || (adminCostData ? (adminCostData[(p.id || "").trim()] || adminCostData[(p.title || "").trim().toLowerCase()]) : null);
         updateEditCostProfitPreview();
@@ -2819,6 +2842,8 @@
       var cMode = document.getElementById('addCustomMode') ? document.getElementById('addCustomMode').value : 'flat';
       var cFee = document.getElementById('addCustomFee') ? (parseFloat(document.getElementById('addCustomFee').value) || 0) : 0;
       var disc = document.getElementById('addDiscount') ? (parseFloat(document.getElementById('addDiscount').value) || 0) : 0;
+      var rawSortVal = document.getElementById('addSortOrder') ? document.getElementById('addSortOrder').value.trim() : '';
+      var sortOrderNum = (rawSortVal !== '' && !isNaN(rawSortVal)) ? parseInt(rawSortVal, 10) : '';
 
       var p = {
         id: editId,
@@ -2826,6 +2851,7 @@
         category: (document.getElementById('addCategory').value || 'other').trim(),
         price: parseFloat(document.getElementById('addPrice').value) || 0,
         discount: disc,
+        sortOrder: sortOrderNum,
         desc: document.getElementById('addDesc').value.trim(),
         image: document.getElementById('addImage').value.trim(),
         colors: document.getElementById('addColors').value.trim(),
@@ -2870,6 +2896,7 @@
                 adminProducts[i].category = p.category;
                 adminProducts[i].price = p.price;
                 adminProducts[i].discount = p.discount;
+                adminProducts[i].sortOrder = p.sortOrder;
                 adminProducts[i].desc = p.desc;
                 adminProducts[i].image = p.image;
                 adminProducts[i].colors = p.colors ? p.colors.split(',').map(function(s){return s.trim();}) : [];
