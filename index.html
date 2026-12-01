@@ -1080,6 +1080,9 @@
       if (clean.toLowerCase() === 'all') {
         return t ? t.catAll : 'ទាំងអស់';
       }
+      if (clean.toLowerCase() === 'hot') {
+        return t ? t.catHot : '🔥 លក់ដាច់ & ពេញនិយម';
+      }
       if (t && t.catLabels && t.catLabels[clean.toLowerCase()]) {
         return t.catLabels[clean.toLowerCase()];
       }
@@ -1106,10 +1109,23 @@
         }
       }
 
+      var hotCount = 0;
+      for (var h = 0; h < totalCount; h++) {
+        var bStr = String(customerProducts[h].badge || '').toLowerCase();
+        var sCnt = (typeof getProductSoldCount === 'function') ? getProductSoldCount(customerProducts[h]) : 0;
+        var minSold = (appSettings && appSettings.sold_badge_min) ? Number(appSettings.sold_badge_min) : 5;
+        if (bStr.indexOf('best') !== -1 || bStr.indexOf('seller') !== -1 || bStr.indexOf('hot') !== -1 || sCnt >= minSold) {
+          hotCount++;
+        }
+      }
+
       var defaultPriority = ['custom', 'fidget', 'desk', 'pets', 'pet', 'home'];
       var savedOrder = JSON.parse(localStorage.getItem('app_category_order') || '[]');
       var orderSource = (savedOrder && savedOrder.length > 0) ? savedOrder : defaultPriority;
       var categories = ['all'];
+      if (hotCount > 0) {
+        categories.push('hot');
+      }
 
       for (var k = 0; k < orderSource.length; k++) {
         var key = orderSource[k].toLowerCase().trim();
@@ -1138,6 +1154,9 @@
           if (cat === 'all') {
             btn.innerHTML = '<span>' + label + '</span>' +
                             '<span class="' + (isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500') + ' text-[10px] font-bold px-1.5 py-0.2 rounded-full">' + totalCount + '</span>';
+          } else if (cat === 'hot') {
+            btn.innerHTML = '<span>' + label + '</span>' +
+                            '<span class="' + (isActive ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-700') + ' text-[10px] font-bold px-1.5 py-0.2 rounded-full">' + hotCount + '</span>';
           } else {
             btn.innerHTML = '<span>' + label + '</span>';
           }
@@ -1166,7 +1185,14 @@
         var rawCatStr = String(p.category || 'other').toLowerCase();
         var prodCats = rawCatStr.split(',').map(function(s) { return s.trim(); });
 
-        var matchCat = (currentCat === 'all') || (prodCats.indexOf(currentCat) !== -1);
+        var bStr = String(p.badge || '').toLowerCase();
+        var sCnt = (typeof getProductSoldCount === 'function') ? getProductSoldCount(p) : 0;
+        var minSold = (appSettings && appSettings.sold_badge_min) ? Number(appSettings.sold_badge_min) : 5;
+        var isHotItem = (bStr.indexOf('best') !== -1 || bStr.indexOf('seller') !== -1 || bStr.indexOf('hot') !== -1 || sCnt >= minSold);
+
+        var matchCat = (currentCat === 'all') ||
+                       (currentCat === 'hot' && isHotItem) ||
+                       (prodCats.indexOf(currentCat) !== -1);
         var matchText = (String(p.title || '')).toLowerCase().indexOf(query) !== -1 ||
                         (String(p.desc || '')).toLowerCase().indexOf(query) !== -1;
 
