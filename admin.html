@@ -1222,6 +1222,11 @@
       if (el = document.getElementById('adminLoginPinInput')) el.placeholder = t.adminPinPlaceholder || "បញ្ចូលកូដសម្ងាត់...";
       if (el = document.getElementById('btnAdminLoginSubmit')) el.innerText = t.btnAdminLogin || "🔓 ចូលគ្រប់គ្រង (Login)";
       if (el = document.getElementById('linkBackToCustomerShop')) el.innerText = t.linkBackToCustomerShop || "← ត្រឡប់ទៅទំព័រហាងអតិថិជន";
+      if (el = document.getElementById('adminLoginOtpInput')) el.placeholder = t.otpPlaceholder || "បញ្ចូលកូដ OTP ៦ ខ្ទង់...";
+      if (el = document.getElementById('btnAdminLoginSubmit')) {
+        var isOtpShown = document.getElementById('adminOtpBox') && !document.getElementById('adminOtpBox').classList.contains('hidden');
+        el.innerText = isOtpShown ? (t.btnVerifyOtp || "🔓 បញ្ជាក់កូដ OTP (Verify)") : (t.btnAdminLogin || "🔓 ចូលគ្រប់គ្រង (Login)");
+      }
 
       if (el = document.getElementById('adminTabReport')) el.innerText = t.adminTabReport;
       if (el = document.getElementById('repFilterThisWeek')) el.innerText = t.repPeriodThisWeek;
@@ -1341,66 +1346,70 @@
     }
 
     function verifyAndUnlockAdmin(pin, isAuto) {
-      var btn = document.getElementById('btnAdminLoginSubmit');
-      var otpInp = document.getElementById('adminLoginOtpInput');
-      var enteredOtp = otpInp ? otpInp.value.trim() : '';
-      var initData = getTelegramInitData();
+  var btn = document.getElementById('btnAdminLoginSubmit');
+  var otpInp = document.getElementById('adminLoginOtpInput');
+  var enteredOtp = otpInp ? otpInp.value.trim() : '';
+  var initData = getTelegramInitData();
+  var t = (typeof i18n !== 'undefined' && i18n[currentLang]) ? i18n[currentLang] : {};
 
+  if (btn && !isAuto) {
+    btn.disabled = true;
+    btn.innerText = "⏳ កំពុងផ្ទៀងផ្ទាត់...";
+  }
+
+  // ១. ប្រសិនបើបើកលើ Browser កុំព្យូទ័រ (គ្មាន initData) ហើយមិនទាន់វាយ OTP -> ស្នើសុំ OTP មុន
+  if (!initData && !enteredOtp) {
+    callBackendPost({ action: "requestOtp", pin: pin })
+      .then(function(res) {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = t.btnVerifyOtp || "🔓 បញ្ជាក់កូដ OTP (Verify)";
+        }
+        if (res && res.valid && res.requireOtp) {
+          var otpBox = document.getElementById('adminOtpBox');
+          var otpMsg = document.getElementById('otpSentMsg');
+          if (otpBox) otpBox.classList.remove('hidden');
+          if (otpMsg) otpMsg.innerText = res.message;
+          if (otpInp) otpInp.focus();
+        } else {
+          alert("❌ " + ((res && res.error) || "លេខកូដសម្ងាត់មិនត្រឹមត្រូវ!"));
+        }
+      })
+      .catch(function(err) {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = t.btnAdminLogin || "🔓 ចូលគ្រប់គ្រង (Login)";
+        }
+        alert("Error: " + err.message);
+      });
+    return;
+  }
+
+  // ២. ផ្ទៀងផ្ទាត់ PIN + (initData ឬ OTP)
+  adminOtp = enteredOtp;
+  callBackendPost({ action: "verifyPin", pin: pin })
+    .then(function(res) {
       if (btn && !isAuto) {
-        btn.disabled = true;
-        btn.innerText = "⏳ កំពុងផ្ទៀងផ្ទាត់...";
+        btn.disabled = false;
+        btn.innerText = t.btnAdminLogin || "🔓 ចូលគ្រប់គ្រង (Login)";
       }
-
-      // ១. ប្រសិនបើបើកលើ Browser កុំព្យូទ័រ (គ្មាន initData) ហើយមិនទាន់វាយ OTP -> ស្នើសុំ OTP មុន
-      if (!initData && !enteredOtp) {
-        callBackendPost({ action: "requestOtp", pin: pin })
-          .then(function(res) {
-            if (btn) {
-              btn.disabled = false;
-              btn.innerText = "🔓 បញ្ជាក់កូដ OTP (Verify)";
-            }
-            if (res && res.valid && res.requireOtp) {
-              var otpBox = document.getElementById('adminOtpBox');
-              var otpMsg = document.getElementById('otpSentMsg');
-              if (otpBox) otpBox.classList.remove('hidden');
-              if (otpMsg) otpMsg.innerText = res.message;
-              if (otpInp) otpInp.focus();
-            } else {
-              alert("❌ " + (res.error || "លេខកូដសម្ងាត់មិនត្រឹមត្រូវ!"));
-            }
-          })
-          .catch(function(err) {
-            if (btn) { btn.disabled = false; btn.innerText = "🔓 ចូលគ្រប់គ្រង (Login)"; }
-            alert("Error: " + err.message);
-          });
-        return;
+      if (res && res.valid) {
+        adminPin = pin;
+        unlockAdminDashboard();
+      } else {
+        adminPin = '';
+        adminOtp = '';
+        if (!isAuto) alert("❌ " + ((res && res.error) || "លេខកូដសម្ងាត់ ឬ OTP មិនត្រឹមត្រូវ!"));
       }
-
-      // ២. ផ្ទៀងផ្ទាត់ PIN + (initData ឬ OTP)
-      adminOtp = enteredOtp;
-      callBackendPost({ action: "verifyPin", pin: pin })
-        .then(function(res) {
-          if (btn && !isAuto) {
-            btn.disabled = false;
-            btn.innerText = "🔓 ចូលគ្រប់គ្រង (Login)";
-          }
-          if (res && res.valid) {
-            adminPin = pin;
-            unlockAdminDashboard();
-          } else {
-            adminPin = '';
-            adminOtp = '';
-            if (!isAuto) alert("❌ " + (res.error || "លេខកូដសម្ងាត់ ឬ OTP មិនត្រឹមត្រូវ!"));
-          }
-        })
-        .catch(function(err) {
-          if (btn && !isAuto) {
-            btn.disabled = false;
-            btn.innerText = "🔓 ចូលគ្រប់គ្រង (Login)";
-          }
-          alert("Error: " + err.message);
-        });
-    }
+    })
+    .catch(function(err) {
+      if (btn && !isAuto) {
+        btn.disabled = false;
+        btn.innerText = t.btnAdminLogin || "🔓 ចូលគ្រប់គ្រង (Login)";
+      }
+      alert("Error: " + err.message);
+    });
+}
 
     function unlockAdminDashboard() {
       var lock = document.getElementById('adminLockScreen');
