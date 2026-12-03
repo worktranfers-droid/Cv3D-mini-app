@@ -244,6 +244,7 @@ var i18n = {
     repTgSentAlert: "✅ បានផ្ញើរបាយការណ៍សង្ខេបចូល Telegram រួចរាល់!",
     otpPlaceholder: "បញ្ចូលកូដ OTP ៦ ខ្ទង់...",
     btnVerifyOtp: "🔓 បញ្ជាក់កូដ OTP (Verify)",
+    lblAddSortOrder: "កម្រិតជំរុញ (0-10)",
   },
   en: {
     flag: "🇬🇧",
@@ -489,6 +490,7 @@ var i18n = {
     repTgSentAlert: "✅ Summary report sent to Telegram!",
     otpPlaceholder: "Enter 6-digit OTP code...",
     btnVerifyOtp: "🔓 Verify OTP Code",
+    lblAddSortOrder: "Boost Priority (0-10)",
   },
   zh: {
     flag: "🇨🇳",
@@ -734,5 +736,6 @@ var i18n = {
     repTgSentAlert: "✅ 销售汇总报表已发送至 Telegram！",
     otpPlaceholder: "输入6位OTP验证码...",
     btnVerifyOtp: "🔓 验证 OTP 码",
+    lblAddSortOrder: "置顶权重 (0-10)",
   }
 };
