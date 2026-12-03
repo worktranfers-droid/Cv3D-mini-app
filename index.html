@@ -1199,9 +1199,9 @@
         if (matchCat && matchText) filtered.push(p);
       }
       filtered.sort(function(a, b) {
-        var sa = (a.sortOrder !== undefined && a.sortOrder !== null && String(a.sortOrder).trim() !== '' && Number(a.sortOrder) > 0) ? Number(a.sortOrder) : 999999;
-        var sb = (b.sortOrder !== undefined && b.sortOrder !== null && String(b.sortOrder).trim() !== '' && Number(b.sortOrder) > 0) ? Number(b.sortOrder) : 999999;
-        return sa - sb;
+        var sa = (a.sortOrder !== undefined && a.sortOrder !== null && String(a.sortOrder).trim() !== '' && !isNaN(a.sortOrder)) ? Number(a.sortOrder) : 0;
+        var sb = (b.sortOrder !== undefined && b.sortOrder !== null && String(b.sortOrder).trim() !== '' && !isNaN(b.sortOrder)) ? Number(b.sortOrder) : 0;
+        return sb - sa;
       });
       renderCustomerGrid(filtered);
     }
