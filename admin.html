@@ -802,10 +802,22 @@
             <input id="addDiscount" type="number" min="0" max="99" oninput="updateEditCostProfitPreview()" placeholder="20" class="w-full border border-rose-300 bg-rose-50/40 p-2 rounded-xl text-xs outline-none font-bold text-rose-600 focus:ring-2 focus:ring-rose-500">
           </div>
 
-          <!-- ៤. លំដាប់បង្ហាញ (Sort Order) -->
+          <!-- ៤. លំដាប់បង្ហាញ / កម្រិតជំរុញ (Sort Order / Boost 0-10) -->
           <div class="min-w-0">
-            <label id="lblAddSortOrder" class="block text-[11px] font-semibold text-indigo-600 mb-1 whitespace-nowrap truncate">លំដាប់ (Sort)</label>
-            <input id="addSortOrder" type="number" min="1" step="1" placeholder="ឧ. 1, 2..." class="w-full border border-indigo-200 bg-indigo-50/40 p-2 rounded-xl text-xs outline-none font-bold text-indigo-700 focus:ring-2 focus:ring-indigo-500">
+            <label id="lblAddSortOrder" for="addSortOrder" class="block text-[11px] font-semibold text-indigo-600 mb-1 whitespace-nowrap truncate">កម្រិតជំរុញ (0-10)</label>
+            <select id="addSortOrder" class="w-full border border-indigo-200 bg-indigo-50/40 p-2 rounded-xl text-xs outline-none font-bold text-indigo-700 focus:ring-2 focus:ring-indigo-500">
+              <option value="0" selected>0 — ទំនិញធម្មតា (Default)</option>
+              <option value="1">1 — អាទិភាពកម្រិត 1</option>
+              <option value="2">2 — អាទិភាពកម្រិត 2</option>
+              <option value="3">3 — អាទិភាពកម្រិត 3</option>
+              <option value="4">4 — អាទិភាពកម្រិត 4</option>
+              <option value="5">5 — លេចធ្លោមធ្យម (5)</option>
+              <option value="6">6 — អាទិភាពកម្រិត 6</option>
+              <option value="7">7 — អាទិភាពកម្រិត 7</option>
+              <option value="8">8 — អាទិភាពកម្រិត 8</option>
+              <option value="9">9 — អាទិភាពកម្រិត 9</option>
+              <option value="10">10 — កំពូល / លើគេបង្អស់ (10)</option>
+            </select>
           </div>
 
           <!-- ៥. Badge -->
@@ -1159,7 +1171,6 @@
       if (el = document.getElementById('lblAddDiscount')) el.innerText = t.lblAddDiscount;
       if ((el = document.getElementById('addDiscount')) && t.discountPlaceholder) el.placeholder = t.discountPlaceholder;
       if ((el = document.getElementById('lblAddSortOrder')) && t.lblAddSortOrder) el.innerText = t.lblAddSortOrder;
-      if ((el = document.getElementById('addSortOrder')) && t.sortOrderPlaceholder) el.placeholder = t.sortOrderPlaceholder;
       if ((el = document.getElementById('addTitle')) && t.prodTitlePlaceholder) el.placeholder = t.prodTitlePlaceholder;
       if ((el = document.getElementById('addDesc')) && t.prodDescPlaceholder) el.placeholder = t.prodDescPlaceholder;
       if ((el = document.getElementById('addSizes')) && t.prodSizesPlaceholder) el.placeholder = t.prodSizesPlaceholder;
@@ -1565,9 +1576,9 @@
         }
       }
       filtered.sort(function(a, b) {
-        var sa = (a.sortOrder !== undefined && a.sortOrder !== null && String(a.sortOrder).trim() !== '' && Number(a.sortOrder) > 0) ? Number(a.sortOrder) : 999999;
-        var sb = (b.sortOrder !== undefined && b.sortOrder !== null && String(b.sortOrder).trim() !== '' && Number(b.sortOrder) > 0) ? Number(b.sortOrder) : 999999;
-        return sa - sb;
+        var sa = (a.sortOrder !== undefined && a.sortOrder !== null && String(a.sortOrder).trim() !== '' && !isNaN(a.sortOrder)) ? Number(a.sortOrder) : 0;
+        var sb = (b.sortOrder !== undefined && b.sortOrder !== null && String(b.sortOrder).trim() !== '' && !isNaN(b.sortOrder)) ? Number(b.sortOrder) : 0;
+        return sb - sa;
       });
       renderAdminList(filtered);
     }
@@ -1630,9 +1641,9 @@
           titleWrap.appendChild(idBadge);
 
           if (p.sortOrder !== undefined && p.sortOrder !== null && String(p.sortOrder).trim() !== '' && Number(p.sortOrder) > 0) {
-            var sortBadge = document.createElement('span');
+          var sortBadge = document.createElement('span');
             sortBadge.className = "text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded-md border border-indigo-200 shadow-2xs";
-            sortBadge.innerText = "#" + p.sortOrder;
+            sortBadge.innerText = "⭐ " + p.sortOrder;
             titleWrap.appendChild(sortBadge);
           }
 
@@ -2619,7 +2630,7 @@
         if (el = document.getElementById('addCategory')) el.value = '';
         if (el = document.getElementById('addPrice')) el.value = '';
         if (el = document.getElementById('addDiscount')) el.value = '';
-        if (el = document.getElementById('addSortOrder')) el.value = '';
+        if (el = document.getElementById('addSortOrder')) el.value = '0';
         if (el = document.getElementById('addDesc')) el.value = '';
         if (el = document.getElementById('addImage')) el.value = '';
         if (el = document.getElementById('addColors')) el.value = '';
@@ -2759,7 +2770,12 @@
         console.error("កំហុសពេលបើកផ្ទាំងកែប្រែ:", err);
         alert("មិនអាចបើកផ្ទាំងកែប្រែបានទេ៖ " + err.message);
       }
-    }
+      
+      var rawSort = (p.sortOrder !== undefined && p.sortOrder !== null && String(p.sortOrder).trim() !== '' && !isNaN(p.sortOrder))
+        ? Math.max(0, Math.min(10, parseInt(p.sortOrder, 10)))
+        : 0;
+      if (el = document.getElementById('addSortOrder')) el.value = String(rawSort);
+   }
 
     function updateEditCostProfitPreview() {
       var box = document.getElementById('editCostProfitBox');
@@ -2851,8 +2867,9 @@
       var cMode = document.getElementById('addCustomMode') ? document.getElementById('addCustomMode').value : 'flat';
       var cFee = document.getElementById('addCustomFee') ? (parseFloat(document.getElementById('addCustomFee').value) || 0) : 0;
       var disc = document.getElementById('addDiscount') ? (parseFloat(document.getElementById('addDiscount').value) || 0) : 0;
-      var rawSortVal = document.getElementById('addSortOrder') ? document.getElementById('addSortOrder').value.trim() : '';
-      var sortOrderNum = (rawSortVal !== '' && !isNaN(rawSortVal)) ? parseInt(rawSortVal, 10) : '';
+      var rawSortVal = document.getElementById('addSortOrder') ? document.getElementById('addSortOrder').value : '0';
+      var parsedSort = parseInt(rawSortVal, 10);
+      var sortOrderNum = !isNaN(parsedSort) ? Math.max(0, Math.min(10, parsedSort)) : 0;
 
       var p = {
         id: editId,
